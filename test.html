@@ -350,7 +350,7 @@ tr:last-child td{border-bottom:none}
       <input type="number" id="eExempt" class="edit-input" min="0" step="1" value="0" oninput="updateWagePreview()">
     </div>
     <div class="edit-field" style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 10px">
-      <span class="edit-label" style="margin-bottom:0">工賃対象時間（自動計算・休憩と15時以降を除く）</span>
+      <span class="edit-label" style="margin-bottom:0">工賃対象時間（自動計算・10時起算、休憩と15時以降を除く）</span>
       <div id="wagePreview" style="font-size:15px;font-weight:500">-</div>
     </div>
     <div class="edit-field">
@@ -465,8 +465,9 @@ function calcWageMinutes(r){
   if(r.out==null || isAbsent(r.status) || r.status!=='利用') return 0;
   const inD=new Date(r.in);
   const y=inD.getFullYear(), mo=inD.getMonth(), da=inD.getDate();
-  const cap=new Date(y,mo,da,15,0,0,0).getTime();
-  const effIn=r.in;
+  const floor=new Date(y,mo,da,10,0,0,0).getTime(); // 10:00より前は10:00起算
+  const cap=new Date(y,mo,da,15,0,0,0).getTime();   // 15:00以降は切り捨て
+  const effIn=Math.max(r.in, floor);
   const effOut=Math.min(r.out, cap);
   if(effOut<=effIn) return 0;
 
