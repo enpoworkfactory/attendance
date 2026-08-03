@@ -178,7 +178,7 @@ tr:last-child td{border-bottom:none}
         <table>
           <thead><tr>
             <th>日付</th><th>曜日</th><th>氏名</th><th>サービス提供状況</th>
-            <th>開始時間</th><th>終了時間</th><th>実働時間</th><th>工賃対象時間</th><th>食事提供</th><th>摂取量</th><th>備考</th><th>操作</th>
+            <th>開始時間</th><th>終了時間</th><th>工賃対象時間</th><th>食事提供</th><th>摂取量</th><th>備考</th><th>操作</th>
           </tr></thead>
           <tbody id="recTbl"></tbody>
         </table>
@@ -195,8 +195,13 @@ tr:last-child td{border-bottom:none}
     </div>
     <div class="card" style="background:#E1F5EE;border-color:#9FE1CB">
       <div class="card-title" style="color:#085041">工賃明細書へGoogle連携</div>
-      <p style="font-size:12px;color:#085041;margin-bottom:10px">上で選んだ「年月」の全利用者分（体験・欠席を除く）の実働時間・出勤日数・食事回数を集計し、工賃明細書のスプレッドシートに自動反映します。</p>
-      <button class="btn btn-green" onclick="syncToGoogle()">この月のデータをGoogleに連携する</button>
+      <p style="font-size:12px;color:#085041;margin-bottom:10px">上で選んだ「年月」について、下でチェックした利用者分（体験・欠席を除く）の工賃対象時間・出勤日数・食事回数を集計し、工賃明細書のスプレッドシートに一括で自動反映します。</p>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="btn btn-sm" onclick="syncSelectAll(true)">全員選択</button>
+        <button class="btn btn-sm" onclick="syncSelectAll(false)">全員解除</button>
+      </div>
+      <div id="syncUserList" style="background:var(--color-background-primary);border:.5px solid #9FE1CB;border-radius:var(--border-radius-md);padding:8px 12px;margin-bottom:10px;max-height:200px;overflow-y:auto"></div>
+      <button class="btn btn-green" onclick="syncToGoogle()">選択した利用者をGoogleに連携する</button>
       <div id="syncResult" style="margin-top:12px;font-size:12px;display:none"></div>
     </div>
     <div class="metric-grid" id="shMetrics" style="display:none">
@@ -210,7 +215,7 @@ tr:last-child td{border-bottom:none}
       <table>
         <thead><tr>
           <th>日付</th><th>曜日</th><th>サービス提供状況</th>
-          <th>開始時間</th><th>終了時間</th><th>実働時間</th><th>工賃対象時間</th><th>食事提供</th><th>摂取量</th><th>備考</th><th>操作</th>
+          <th>開始時間</th><th>終了時間</th><th>工賃対象時間</th><th>食事提供</th><th>摂取量</th><th>備考</th><th>操作</th>
         </tr></thead>
         <tbody id="shTbl"></tbody>
       </table>
@@ -342,16 +347,12 @@ tr:last-child td{border-bottom:none}
       <div class="edit-field"><span class="edit-label">終了時間</span><input type="time" id="eOutTime" class="edit-input" oninput="onTimeInputChanged()"></div>
     </div>
     <div class="edit-field">
-      <span class="edit-label">実働時間（時間）　※直接入力すると終了時間が自動計算されます</span>
-      <input type="number" id="eWorkHours" class="edit-input" min="0" step="0.25" placeholder="例：6.00" oninput="onWorkHoursChanged()">
-    </div>
-    <div class="edit-field">
       <span class="edit-label">対象外時間（分）　※面談等で工賃対象から除く時間</span>
       <input type="number" id="eExempt" class="edit-input" min="0" step="1" value="0" oninput="updateWagePreview()">
     </div>
     <div class="edit-field" style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 10px">
-      <span class="edit-label" style="margin-bottom:0">工賃対象時間（自動計算・10時起算、休憩と15時以降を除く）</span>
-      <div id="wagePreview" style="font-size:15px;font-weight:500">-</div>
+      <span class="edit-label" style="margin-bottom:0">工賃対象時間（時間）　※10時起算・12-13時休憩と15時以降を除いて自動計算。直接修正も可能</span>
+      <input type="number" id="eWageHours" class="edit-input" min="0" step="0.25" style="margin-top:4px" oninput="onWageHoursChanged()">
     </div>
     <div class="edit-field">
       <span class="edit-label">食事提供</span>
@@ -463,6 +464,13 @@ function isAbsent(s){return s&&s.indexOf('欠席')===0}
 */
 function calcWageMinutes(r){
   if(r.out==null || isAbsent(r.status) || r.status!=='利用') return 0;
+
+  // 管理者が工賃対象時間を直接修正している場合は、その値を優先する
+  if(r.wageOverrideMinutes!=null && r.wageOverrideMinutes!==''){
+    const ov=Number(r.wageOverrideMinutes);
+    return isNaN(ov)?0:Math.max(0,ov);
+  }
+
   const inD=new Date(r.in);
   const y=inD.getFullYear(), mo=inD.getMonth(), da=inD.getDate();
   const floor=new Date(y,mo,da,10,0,0,0).getTime(); // 10:00より前は10:00起算
@@ -572,7 +580,7 @@ function closeModal(id){document.getElementById(id).classList.remove('open');cle
 function doIn(){
   const u=users.find(x=>x.id===curUid);if(!u)return;
   const mealVal=(u.mealEnabled===true)?(curMeal===true):false;
-  records.push({id:Date.now(),uid:curUid,in:roundCeil15(Date.now()),out:null,status:'利用',meal:mealVal,intake:null,note:'',exemptMinutes:0});
+  records.push({id:Date.now(),uid:curUid,in:roundCeil15(Date.now()),out:null,status:'利用',meal:mealVal,intake:null,note:'',exemptMinutes:0,wageOverrideMinutes:null});
   save();closeModal('modalIn');renderGrid();
 }
 function doOut(){
@@ -605,7 +613,7 @@ function saveAbsent(){
   const note=document.getElementById('abNote').value.trim();
   if(!uid||!dateVal){alert('利用者と日付を選択してください');return;}
   const inTs=new Date(dateVal+'T00:00:00').getTime();
-  records.push({id:Date.now(),uid:uid,in:inTs,out:null,status:status,meal:false,intake:null,note:note,exemptMinutes:0});
+  records.push({id:Date.now(),uid:uid,in:inTs,out:null,status:status,meal:false,intake:null,note:note,exemptMinutes:0,wageOverrideMinutes:null});
   save();closeModal('modalAbsent');renderRecords();
 }
 
@@ -638,7 +646,7 @@ function switchTab(id,el){
   document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
   document.getElementById(id).classList.add('active');el.classList.add('active');
   if(id==='pRecords')renderRecords();
-  if(id==='pSheet'){populateSels();renderSheet();}
+  if(id==='pSheet'){populateSels();renderSheet();renderSyncUserList();}
   if(id==='pSystem'){document.getElementById('gasUrl').value=gasUrl;}
 }
 
@@ -740,14 +748,13 @@ function renderRecords(){
   if(uid)recs=recs.filter(r=>r.uid===uid);
   if(date){const ds=new Date(date).toDateString();recs=recs.filter(r=>new Date(r.in).toDateString()===ds)}
   const tb=document.getElementById('recTbl');
-  if(!recs.length){tb.innerHTML='<tr><td colspan="12" class="empty-row">記録がありません</td></tr>';return}
+  if(!recs.length){tb.innerHTML='<tr><td colspan="11" class="empty-row">記録がありません</td></tr>';return}
   tb.innerHTML=recs.map(function(r){
     const u=users.find(x=>x.id===r.uid);
     const dow=dowStr(r.in);
     const dowCls=new Date(r.in).getDay()===6?'sat':new Date(r.in).getDay()===0?'sun':'';
     const absent=isAbsent(r.status);
     const statusCell=absent?'<span class="tag-absent">'+r.status+'</span>':(r.status||'-');
-    const rawMs=(!absent&&r.out!=null)?(r.out-r.in):null;
     const wageMin=r.status==='利用'?calcWageMinutes(r):0;
     return '<tr>'+
       '<td>'+fmtD(r.in)+'</td>'+
@@ -756,7 +763,6 @@ function renderRecords(){
       '<td>'+statusCell+'</td>'+
       '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':(fmtT(r.in)||'-'))+'</td>'+
       '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':(r.out!=null?fmtT(r.out):'<span style="color:#185FA5">出勤中</span>'))+'</td>'+
-      '<td style="font-variant-numeric:tabular-nums">'+(rawMs!=null?fmtMs(rawMs):'-')+'</td>'+
       '<td style="font-variant-numeric:tabular-nums">'+(r.status==='利用'&&r.out!=null?fmtWageMin(wageMin):'-')+'</td>'+
       '<td>'+(absent?'-':(r.meal?'<span class="tag-meal">あり</span>':'<span class="tag-off">なし</span>'))+'</td>'+
       '<td>'+(absent?'-':(r.meal?intFmt(r.intake):'-'))+'</td>'+
@@ -777,6 +783,7 @@ function openEdit(rid){
 function openEditInner(rid){
   const r=records.find(x=>x.id===rid);if(!r)return;
   editingId=rid;
+  wageManuallyEdited=false;
   const u=users.find(x=>x.id===r.uid);
   document.getElementById('editTitle').textContent=(sheetAddingNew?'通所を追加: ':'編集: ')+(u?u.name:'不明');
   const inD=new Date(r.in);
@@ -785,8 +792,8 @@ function openEditInner(rid){
   document.getElementById('eDate').oninput=function(){
     const d=new Date(this.value);
     document.getElementById('eDow').value=isNaN(d)?'':DAYS[d.getDay()]+'曜日';
-    syncWorkHoursFromTimes();
-    updateWagePreview();
+    wageManuallyEdited=false;
+    recalcWageFromTimes();
   };
   document.getElementById('eStatus').value=r.status||'利用';
   document.getElementById('eInTime').value=p2(inD.getHours())+':'+p2(inD.getMinutes());
@@ -798,54 +805,40 @@ function openEditInner(rid){
   toggleEditIntake();
   document.getElementById('eNote').value=r.note||'';
   document.getElementById('eExempt').value=r.exemptMinutes||0;
-  syncWorkHoursFromTimes();
-  updateWagePreview();
+  // 工賃対象時間欄の初期表示：既存の値（オーバーライドがあればそれ、無ければ自動計算値）
+  document.getElementById('eWageHours').value=wageHours(calcWageMinutes(r));
   openModal('modalEdit');
 }
-/* 開始・終了時間を変更したとき：実働時間フィールドを再計算し、工賃対象時間もプレビュー更新 */
+/* このモーダル内で「工賃対象時間」欄をユーザーが直接編集したかどうかのフラグ */
+let wageManuallyEdited=false;
+
+/* 開始・終了時間・対象外時間を変更したとき：工賃対象時間を自動計算し直す（手動修正は解除される） */
 function onTimeInputChanged(){
-  syncWorkHoursFromTimes();
-  updateWagePreview();
-}
-/* 実働時間フィールドを直接変更したとき：終了時間を自動計算（開始時間+実働時間） */
-function onWorkHoursChanged(){
-  const dateVal=document.getElementById('eDate').value;
-  const inTimeVal=document.getElementById('eInTime').value;
-  const hoursVal=document.getElementById('eWorkHours').value;
-  if(!dateVal||!inTimeVal||hoursVal===''){updateWagePreview();return;}
-  const hours=Number(hoursVal);
-  if(isNaN(hours)||hours<0){updateWagePreview();return;}
-  const inTs=new Date(dateVal+'T'+inTimeVal+':00').getTime();
-  const outTs=inTs+Math.round(hours*60)*60000; // 分単位に丸めてから加算
-  const outD=new Date(outTs);
-  document.getElementById('eOutTime').value=p2(outD.getHours())+':'+p2(outD.getMinutes());
-  updateWagePreview();
-}
-/* 開始・終了時間から実働時間（生の滞在時間）を計算してフィールドに反映 */
-function syncWorkHoursFromTimes(){
-  const dateVal=document.getElementById('eDate').value;
-  const inTimeVal=document.getElementById('eInTime').value;
-  const outTimeVal=document.getElementById('eOutTime').value;
-  const workHoursEl=document.getElementById('eWorkHours');
-  if(!dateVal||!inTimeVal||!outTimeVal){workHoursEl.value='';return;}
-  const inTs=new Date(dateVal+'T'+inTimeVal+':00').getTime();
-  const outTs=new Date(dateVal+'T'+outTimeVal+':00').getTime();
-  if(isNaN(inTs)||isNaN(outTs)||outTs<=inTs){workHoursEl.value='';return;}
-  workHoursEl.value=Math.round(((outTs-inTs)/3600000)*100)/100;
+  wageManuallyEdited=false;
+  recalcWageFromTimes();
 }
 function updateWagePreview(){
+  wageManuallyEdited=false;
+  recalcWageFromTimes();
+}
+/* 開始・終了時間・対象外時間から、新ルール（10時起算・12-13時休憩・15時カット）で工賃対象時間を計算し、入力欄に反映 */
+function recalcWageFromTimes(){
   const dateVal=document.getElementById('eDate').value;
   const inTimeVal=document.getElementById('eInTime').value;
   const outTimeVal=document.getElementById('eOutTime').value;
   const exemptVal=Number(document.getElementById('eExempt').value)||0;
-  const preview=document.getElementById('wagePreview');
-  if(!dateVal||!inTimeVal||!outTimeVal){preview.textContent='開始・終了時間を入力してください';return;}
+  const wageEl=document.getElementById('eWageHours');
+  if(!dateVal||!inTimeVal||!outTimeVal){wageEl.value='';return;}
   const inTs=new Date(dateVal+'T'+inTimeVal+':00').getTime();
   const outTs=new Date(dateVal+'T'+outTimeVal+':00').getTime();
-  if(isNaN(inTs)||isNaN(outTs)||outTs<=inTs){preview.textContent='時刻が正しくありません';return;}
-  const tempRec={in:inTs,out:outTs,status:'利用',exemptMinutes:exemptVal};
+  if(isNaN(inTs)||isNaN(outTs)||outTs<=inTs){wageEl.value='';return;}
+  const tempRec={in:inTs,out:outTs,status:'利用',exemptMinutes:exemptVal,wageOverrideMinutes:null};
   const min=calcWageMinutes(tempRec);
-  preview.textContent=fmtWageMin(min)+'（'+wageHours(min)+'時間）';
+  wageEl.value=wageHours(min);
+}
+/* 工賃対象時間の欄を管理者が直接書き換えたとき：手動修正フラグを立てる（保存時にオーバーライドとして記録） */
+function onWageHoursChanged(){
+  wageManuallyEdited=true;
 }
 function toggleEditIntake(){
   document.getElementById('eIntakeField').style.display=document.getElementById('eMeal').value==='1'?'block':'none';
@@ -865,6 +858,16 @@ function saveEdit(){
   r.intake=r.meal?(intV===''?null:Number(intV)):null;
   r.note=document.getElementById('eNote').value.trim();
   r.exemptMinutes=Number(document.getElementById('eExempt').value)||0;
+
+  // 工賃対象時間：管理者が直接編集していればオーバーライドとして保存、そうでなければ自動計算に戻す
+  if(wageManuallyEdited){
+    const wageVal=document.getElementById('eWageHours').value;
+    r.wageOverrideMinutes=(wageVal===''||isNaN(Number(wageVal)))?null:Math.round(Number(wageVal)*60);
+  } else {
+    r.wageOverrideMinutes=null;
+  }
+  wageManuallyEdited=false;
+
   sheetAddingNew=false; // 保存したので仮レコード削除はしない
   save();closeModal('modalEdit');renderRecords();
   if(document.getElementById('pSheet').classList.contains('active'))renderSheet();
@@ -888,7 +891,7 @@ function renderSheet(){
   const uid=+document.getElementById('shUser').value||null;
   const month=document.getElementById('shMonth').value;
   if(!uid||!month){
-    document.getElementById('shTbl').innerHTML='<tr><td colspan="11" class="empty-row">利用者と年月を選択してください</td></tr>';
+    document.getElementById('shTbl').innerHTML='<tr><td colspan="10" class="empty-row">利用者と年月を選択してください</td></tr>';
     document.getElementById('shMetrics').style.display='none';return;
   }
   const parts=month.split('-');const y=+parts[0],m=+parts[1];
@@ -900,13 +903,12 @@ function renderSheet(){
     const dr=mr.filter(r=>new Date(r.in).getDate()===d);
     const cls=dow===6?'sat':dow===0?'sun':'';
     if(!dr.length){
-      rows.push('<tr class="'+(isW?'weekend-row':'')+'"><td class="'+cls+'">'+m+'/'+d+'</td><td class="'+cls+'">'+DAYS[dow]+'</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td>'+
+      rows.push('<tr class="'+(isW?'weekend-row':'')+'"><td class="'+cls+'">'+m+'/'+d+'</td><td class="'+cls+'">'+DAYS[dow]+'</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td>'+
         '<td><div style="display:flex;gap:4px"><button class="btn btn-xs btn-green" onclick="sheetAddRecord('+uid+','+y+','+m+','+d+')">通所追加</button><button class="btn btn-xs btn-red" onclick="sheetAddAbsent('+uid+','+y+','+m+','+d+')">欠席登録</button></div></td></tr>');
     } else {
       dr.forEach(function(r){
         const absent=isAbsent(r.status);
         const isUse=r.status==='利用';
-        const rawMs=(!absent&&r.out!=null)?(r.out-r.in):null;
         const wageMin=isUse?calcWageMinutes(r):0;
         if(isUse){wd++;totWageMin+=wageMin;}
         if(absent)ab++;
@@ -914,7 +916,6 @@ function renderSheet(){
           '<td>'+(absent?'<span class="tag-absent">'+r.status+'</span>':(r.status||'-'))+'</td>'+
           '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':(fmtT(r.in)||'-'))+'</td>'+
           '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':(r.out!=null?fmtT(r.out):'<span style="color:#185FA5">出勤中</span>'))+'</td>'+
-          '<td style="font-variant-numeric:tabular-nums">'+(rawMs!=null?fmtMs(rawMs):'-')+'</td>'+
           '<td style="font-variant-numeric:tabular-nums">'+(isUse&&r.out!=null?fmtWageMin(wageMin):'-')+'</td>'+
           '<td>'+(absent?'-':(r.meal?'<span class="tag-meal">あり</span>':'-'))+'</td>'+
           '<td>'+(absent?'-':(r.meal?intFmt(r.intake):'-'))+'</td>'+
@@ -942,7 +943,7 @@ function sheetAddAbsent(uid,y,m,d){
   else{alert('1 または 2 を入力してください');return;}
   const note=prompt('備考（任意・空欄可）','')||'';
   const inTs=new Date(y,m-1,d,0,0,0).getTime();
-  records.push({id:Date.now(),uid:uid,in:inTs,out:null,status:status,meal:false,intake:null,note:note.trim(),exemptMinutes:0});
+  records.push({id:Date.now(),uid:uid,in:inTs,out:null,status:status,meal:false,intake:null,note:note.trim(),exemptMinutes:0,wageOverrideMinutes:null});
   save();renderSheet();
 }
 function sheetDelRec(rid){
@@ -957,7 +958,7 @@ function sheetAddRecord(uid,y,m,d){
   // 仮の新規レコード（開始9:00・終了15:00を初期値に）
   const inTs=new Date(y,m-1,d,9,0,0).getTime();
   const outTs=new Date(y,m-1,d,15,0,0).getTime();
-  const newRec={id:Date.now(),uid:uid,in:inTs,out:outTs,status:'利用',meal:false,intake:null,note:'',exemptMinutes:0};
+  const newRec={id:Date.now(),uid:uid,in:inTs,out:outTs,status:'利用',meal:false,intake:null,note:'',exemptMinutes:0,wageOverrideMinutes:null};
   records.push(newRec);
   sheetAddingNew=true; // 編集をキャンセルしたら削除するためのフラグ
   openEditFromSheet(newRec.id);
@@ -1085,6 +1086,44 @@ function exportPDF(){
 /* ══════════════════════════════════
    Google連携（工賃明細書への自動反映）
 ══════════════════════════════════ */
+/* Google連携対象の利用者を選ぶチェックボックス一覧 */
+let syncSelectedUids=null; // null=まだ初期化していない。Setで選択状態を保持
+
+function renderSyncUserList(){
+  const el=document.getElementById('syncUserList');
+  if(!el)return;
+  if(!users.length){
+    el.innerHTML='<p style="font-size:12px;color:var(--color-text-secondary)">利用者を追加してください</p>';
+    return;
+  }
+  // 初回、または利用者構成が変わった場合は全員選択状態で初期化
+  if(syncSelectedUids===null){
+    syncSelectedUids=new Set(users.map(u=>u.id));
+  } else {
+    // 新規追加された利用者はデフォルトで選択状態にする
+    users.forEach(function(u){ if(!syncSelectedUids.has(u.id)) syncSelectedUids.add(u.id); });
+    // 削除された利用者はSetからも除く
+    const validIds=new Set(users.map(u=>u.id));
+    syncSelectedUids.forEach(function(id){ if(!validIds.has(id)) syncSelectedUids.delete(id); });
+  }
+  el.innerHTML=users.map(function(u){
+    const checked=syncSelectedUids.has(u.id)?'checked':'';
+    return '<label style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;cursor:pointer">'+
+      '<input type="checkbox" data-uid="'+u.id+'" '+checked+' onchange="toggleSyncUser('+u.id+',this.checked)">'+
+      u.name+
+      '</label>';
+  }).join('');
+}
+function toggleSyncUser(uid,checked){
+  if(!syncSelectedUids) syncSelectedUids=new Set();
+  if(checked) syncSelectedUids.add(uid);
+  else syncSelectedUids.delete(uid);
+}
+function syncSelectAll(v){
+  syncSelectedUids=v?new Set(users.map(u=>u.id)):new Set();
+  renderSyncUserList();
+}
+
 function syncToGoogle(){
   const month=document.getElementById('shMonth').value;
   if(!month){alert('年月を選択してください');return}
@@ -1092,10 +1131,14 @@ function syncToGoogle(){
     alert('先に「システム」タブでGoogle連携先URLを設定してください');
     return;
   }
+  if(!syncSelectedUids || syncSelectedUids.size===0){
+    alert('連携する利用者を1人以上選択してください');
+    return;
+  }
   const parts=month.split('-');const y=+parts[0],m=+parts[1];
 
-  // 利用者ごとに集計（対象は status==='利用' のみ。体験・欠席は除外）
-  const summary=users.map(function(u){
+  // 利用者ごとに集計（対象は status==='利用' のみ。体験・欠席は除外。かつチェックされた利用者のみ）
+  const summary=users.filter(function(u){return syncSelectedUids.has(u.id);}).map(function(u){
     const recs=records.filter(function(r){
       const d=new Date(r.in);
       return r.uid===u.id && d.getFullYear()===y && d.getMonth()+1===m && r.status==='利用';
@@ -1117,7 +1160,7 @@ function syncToGoogle(){
   }).filter(function(s){return s.workDays>0}); // 対象月に利用実績のない人は送らない
 
   if(!summary.length){
-    alert('対象月に「利用」記録がある利用者がいません');
+    alert('選択した利用者の中に、対象月の「利用」記録がある人がいません');
     return;
   }
 
