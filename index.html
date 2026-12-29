@@ -56,6 +56,18 @@ button{font-family:var(--font-sans);cursor:pointer}
 .modal-time{font-size:28px;font-weight:500;font-variant-numeric:tabular-nums;margin:6px 0 4px}
 .modal-hint{font-size:11px;color:var(--color-text-secondary);margin-bottom:10px}
 .modal-btns{display:flex;gap:8px;justify-content:center;margin-top:14px}
+.cf-box{width:480px;max-width:100%;background:#fff;border-radius:20px;padding:22px 20px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3);max-height:96vh;overflow-y:auto}
+.cf-name{font-size:20px;font-weight:700;margin-bottom:4px}
+.cf-q{font-size:26px;font-weight:700;margin:12px 0 14px;color:#185FA5}
+.cf-tbl{width:100%;border-collapse:collapse;font-size:18px;text-align:left}
+.cf-tbl th{width:38%;padding:8px 10px;background:#f1f4f8;border:1px solid #d8dde4;font-weight:600;color:#444}
+.cf-tbl td{padding:8px 10px;border:1px solid #d8dde4;font-weight:700}
+.cf-sub{font-size:12px;color:#777;font-weight:400}
+.cf-btns{display:flex;gap:14px;margin-top:18px}
+.cf-btn{flex:1;min-height:92px;border:none;border-radius:16px;font-size:34px;font-weight:700;color:#fff;cursor:pointer}
+.cf-yes{background:#0F6E56}.cf-no{background:#8a8a85}
+.cf-msg{font-size:28px;font-weight:700;line-height:1.6;padding:24px 8px}
+.tag-conf{color:#0F6E56;font-weight:700}
 .meal-area{background:#E1F5EE;border:.5px solid #9FE1CB;border-radius:var(--border-radius-md);padding:12px;margin:8px 0;text-align:left}
 .meal-area-title{font-size:12px;color:#085041;font-weight:500;margin-bottom:8px;text-align:center}
 .meal-choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -108,6 +120,12 @@ tr:last-child td{border-bottom:none}
 .info-box{background:#E6F1FB;border:.5px solid #B5D4F4;border-radius:var(--border-radius-md);padding:10px 12px;font-size:12px;color:#0C447C;margin-bottom:12px}
 .meal-toggle-btn{padding:4px 10px;font-size:11px;border-radius:20px;border:.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-secondary)}
 .meal-toggle-btn.on{background:#E1F5EE;color:#085041;border-color:#9FE1CB;font-weight:500}
+.stamp-sub{font-size:10px;color:var(--color-text-secondary);line-height:1.2}
+.err-sub{font-size:10px;color:#a32d2d;line-height:1.2}
+.tag-edited{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#faeeda;color:#633806}
+.tag-miss{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;background:#fcebeb;color:#a32d2d;font-weight:600}
+.tag-err{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#a32d2d;color:#fff}
+.tag-ended{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#e6e6e6;color:#555;font-weight:400;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -155,9 +173,9 @@ tr:last-child td{border-bottom:none}
     </div>
     <div class="card">
       <div class="card-title">利用者一覧 (<span id="userCountBadge">0</span>名)</div>
-      <p style="font-size:11px;color:var(--color-text-secondary);margin-bottom:8px">「食事ボタン」列でON/OFFを切り替えると、出勤打刻時に食事希望の選択が表示されます。</p>
+      <p style="font-size:11px;color:var(--color-text-secondary);margin-bottom:8px">「食事ボタン」列でON/OFFを切り替えると、出勤打刻時に食事希望の選択が表示されます。お弁当を頼むが加算の対象ではない方は、食事ボタンはONのまま、「編集」で食事提供加算を「対象外」にしてください。</p>
       <div style="overflow-x:auto">
-        <table><thead><tr><th>#</th><th>氏名</th><th>受給者証番号</th><th>契約支給量</th><th>状態</th><th>食事ボタン</th><th>編集</th><th>削除</th></tr></thead>
+        <table><thead><tr><th>#</th><th>氏名</th><th>受給者証番号</th><th>契約支給量</th><th>状態</th><th>食事ボタン</th><th>食事加算</th><th>編集</th><th>削除</th></tr></thead>
         <tbody id="userListTbl"></tbody></table>
       </div>
     </div>
@@ -169,6 +187,11 @@ tr:last-child td{border-bottom:none}
         <div class="card-title" style="margin:0">打刻記録</div>
         <button class="btn btn-sm btn-red" onclick="openAbsent()">＋ 欠席を追加</button>
       </div>
+      <div class="filter-bar" style="margin-bottom:6px;align-items:flex-end">
+        <div><label class="lbl">出力する月</label><input type="month" id="fExpMonth" style="width:auto"></div>
+        <button class="btn btn-sm btn-green" onclick="exportStampCSV()" style="margin-top:14px">打刻記録を出力（CSV）</button>
+        <span style="font-size:11px;color:var(--color-text-secondary);margin-top:14px">※下の「利用者」で絞り込むと、その人だけ出力します</span>
+      </div>
       <div class="filter-bar">
         <div><label class="lbl">利用者</label><select id="fUser" onchange="renderRecords()" style="min-width:120px"><option value="">全員</option></select></div>
         <div><label class="lbl">日付</label><input type="date" id="fDate" onchange="renderRecords()" style="width:auto"></div>
@@ -178,7 +201,7 @@ tr:last-child td{border-bottom:none}
         <table>
           <thead><tr>
             <th>日付</th><th>曜日</th><th>氏名</th><th>サービス提供状況</th>
-            <th>開始時間</th><th>終了時間</th><th>工賃対象時間</th><th>食事提供</th><th>摂取量</th><th>備考</th><th>操作</th>
+            <th>開始時間</th><th>終了時間</th><th>工賃対象時間</th><th>食事提供</th><th>摂取量</th><th>備考</th><th>本人確認</th><th>操作</th>
           </tr></thead>
           <tbody id="recTbl"></tbody>
         </table>
@@ -192,6 +215,7 @@ tr:last-child td{border-bottom:none}
       <div><label class="lbl">利用者</label><select id="shUser" onchange="renderSheet()" style="min-width:130px"><option value="">利用者を選択</option></select></div>
       <div><label class="lbl">年月</label><input type="month" id="shMonth" onchange="renderSheet()" style="width:auto"></div>
       <button class="btn btn-red" style="margin-top:14px" onclick="exportPDF()">PDFで出力</button>
+      <button class="btn btn-red" id="pdfAllBtn" style="margin-top:14px" onclick="exportPDFAll()">全員分をまとめてPDF</button>
     </div>
     <div class="card" style="background:#E1F5EE;border-color:#9FE1CB">
       <div class="card-title" style="color:#085041">工賃明細書へGoogle連携</div>
@@ -215,7 +239,7 @@ tr:last-child td{border-bottom:none}
       <table>
         <thead><tr>
           <th>日付</th><th>曜日</th><th>サービス提供状況</th>
-          <th>開始時間</th><th>終了時間</th><th>工賃対象時間</th><th>食事提供</th><th>摂取量</th><th>備考</th><th>操作</th>
+          <th>開始時間</th><th>終了時間</th><th>工賃対象時間</th><th>食事提供</th><th>摂取量</th><th>備考</th><th>本人確認</th><th>操作</th>
         </tr></thead>
         <tbody id="shTbl"></tbody>
       </table>
@@ -231,7 +255,14 @@ tr:last-child td{border-bottom:none}
         <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec">
       </div>
       <div id="gasUrlMsg" style="font-size:12px;margin-bottom:8px;display:none"></div>
+      <div class="form-group" style="margin-top:10px">
+        <label class="lbl">本人確認（✓）用 連携先URL　※空欄なら上のURLを使います</label>
+        <input type="text" id="confirmUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
       <button class="btn btn-blue" onclick="saveGasUrl()">URLを保存する</button>
+      <div style="margin-top:12px;font-size:12px;color:var(--color-text-secondary)">スプレッドシートに反映できなかった本人確認：<b id="cfPendCnt">0</b>件
+        <button class="btn btn-xs" style="margin-left:8px" onclick="resendConfirms()">再送する</button></div>
+      <div id="cfResendMsg" style="font-size:12px;margin-top:6px;display:none"></div>
     </div>
     <div class="card">
       <div class="card-title">PINコード変更</div>
@@ -258,7 +289,6 @@ tr:last-child td{border-bottom:none}
     <div class="modal-av" id="inAv"></div>
     <div class="modal-name" id="inName"></div>
     <div class="modal-time" id="inTime"></div>
-    <div class="modal-hint">出勤は15分単位・切り上げで記録されます</div>
     <div class="meal-area" id="inMealArea">
       <div class="meal-area-title">食事の提供を希望しますか？</div>
       <div class="meal-choice">
@@ -278,7 +308,6 @@ tr:last-child td{border-bottom:none}
     <div class="modal-av" id="outAv"></div>
     <div class="modal-name" id="outName"></div>
     <div class="modal-time" id="outTime"></div>
-    <div class="modal-hint">退勤は15分単位・切り捨てで記録されます</div>
     <div class="intake-area" id="outIntakeArea">
       <div class="intake-area-title">食事の摂取量を記録してください</div>
       <div class="intake-grid" id="intakeGrid"></div>
@@ -343,8 +372,15 @@ tr:last-child td{border-bottom:none}
       </select>
     </div>
     <div class="edit-row2">
-      <div class="edit-field"><span class="edit-label">開始時間</span><input type="time" id="eInTime" class="edit-input" oninput="onTimeInputChanged()"></div>
-      <div class="edit-field"><span class="edit-label">終了時間</span><input type="time" id="eOutTime" class="edit-input" oninput="onTimeInputChanged()"></div>
+      <div class="edit-field"><span class="edit-label">開始時間（例 1030）</span><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" id="eInTime" class="edit-input" placeholder="10:30" oninput="onTimeInputChanged()" onblur="normTimeField(this)"></div>
+      <div class="edit-field"><span class="edit-label">終了時間（例 1500）</span><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" id="eOutTime" class="edit-input" placeholder="15:00" oninput="onTimeInputChanged()" onblur="normTimeField(this)"></div>
+    </div>
+    <div id="eTimeErr" class="err-sub" style="font-size:12px;margin:-4px 0 4px"></div>
+    <div id="eRawInfo" class="stamp-sub" style="margin:-4px 0 8px"></div>
+    <div class="edit-field">
+      <span class="edit-label">修正者名　※開始・終了時間を変えたときは必須</span>
+      <input type="text" id="eEditor" class="edit-input" placeholder="修正した職員の名前を入力">
+      <div id="eEditorErr" class="err-sub" style="font-size:12px"></div>
     </div>
     <div class="edit-field">
       <span class="edit-label">対象外時間（分）　※面談等で工賃対象から除く時間</span>
@@ -368,6 +404,10 @@ tr:last-child td{border-bottom:none}
       </select>
     </div>
     <div class="edit-field"><span class="edit-label">備考</span><input type="text" id="eNote" class="edit-input" placeholder="自由記入"></div>
+    <div class="edit-field">
+      <span class="edit-label">本人確認（利用者確認欄の✓）　※後日、本人に確認してもらった場合に職員が付けます。時刻を直しても自動では外れません</span>
+      <select id="eConfirm" class="edit-select"><option value="0">未確認（空欄）</option><option value="1">確認済（✓）</option></select>
+    </div>
     <div class="modal-btns">
       <button class="btn" onclick="cancelEdit()">キャンセル</button>
       <button class="btn btn-blue" onclick="saveEdit()">保存する</button>
@@ -388,6 +428,24 @@ tr:last-child td{border-bottom:none}
   </div>
 </div>
 
+<div class="modal-wrap" id="modalConfirm">
+  <div class="cf-box">
+    <div id="cfMain">
+      <div class="cf-name" id="cfName"></div>
+      <table class="cf-tbl"><tbody id="cfRows"></tbody></table>
+      <div class="cf-q">今日の内容はこれでよいですか？</div>
+      <div class="cf-btns">
+        <button class="cf-btn cf-yes" onclick="cfAnswer(true)">はい</button>
+        <button class="cf-btn cf-no" onclick="cfAnswer(false)">いいえ</button>
+      </div>
+    </div>
+    <div id="cfDone" style="display:none">
+      <div class="cf-msg" id="cfMsg"></div>
+      <button class="btn" style="font-size:18px;padding:12px 28px" onclick="cfClose()">閉じる</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-wrap" id="modalUserEdit">
   <div class="edit-modal-box">
     <div class="edit-modal-title">利用者情報を編集</div>
@@ -402,6 +460,19 @@ tr:last-child td{border-bottom:none}
     <div class="edit-field">
       <span class="edit-label">契約支給量</span>
       <input type="text" id="ueKeiyaku" class="edit-input">
+    </div>
+    <div class="edit-field">
+      <span class="edit-label">食事提供加算　※受給者証で確認。「対象外」でもお弁当の記録はそのまま使えます（記録票と請求用の欄だけ空欄になります）</span>
+      <select id="ueKasan" class="edit-select" onchange="onKasanChange()"><option value="">未設定</option><option value="1">対象</option><option value="0">対象外</option></select>
+      <div id="ueKasanFromBox" style="display:none;margin-top:6px"><span class="edit-label">いつから変わりますか（この日より前の記録は変わりません）</span><input type="date" id="ueKasanFrom" class="edit-input"></div>
+    </div>
+    <div class="edit-field">
+      <span class="edit-label">利用終了日（最終利用日）　※空欄＝利用中。この日の翌日から打刻画面に表示されません（記録は残ります）</span>
+      <input type="date" id="ueEnd" class="edit-input">
+    </div>
+    <div class="edit-field">
+      <span class="edit-label">実績記録票スプレッドシートのURL（または ID）　※退所時の本人確認（✓）の書き込み先。空欄＝書き込まない</span>
+      <input type="text" id="ueSheet" class="edit-input" placeholder="https://docs.google.com/spreadsheets/d/…/edit">
     </div>
     <div id="ueMsg" style="font-size:12px;color:#993C1D;margin-bottom:8px;display:none"></div>
     <div class="modal-btns">
@@ -433,16 +504,80 @@ let users=ld('av10_users')||ld('av9_users')||[];
 let records=ld('av10_records')||ld('av9_records')||[];
 let pin=ld('av10_pin')||ld('av9_pin')||'0000';
 let gasUrl=ld('av10_gasUrl')||'';
-function save(){sv('av10_users',users);sv('av10_records',records);sv('av10_pin',pin);sv('av10_gasUrl',gasUrl)}
-
-function p2(n){return String(n).padStart(2,'0')}
-function roundCeil15(ts){
-  const d=new Date(ts),m=d.getMinutes(),s=d.getSeconds(),ms=d.getMilliseconds();
-  const over=(s>0||ms>0)?1:0;
-  const r=Math.floor(m/15)*15+(m%15===0&&over===0?0:15);
-  d.setMinutes(r,0,0);return d.getTime();
+let confirmUrl=ld('av10_confirmUrl')||'';
+function save(){sv('av10_users',users);sv('av10_records',records);sv('av10_pin',pin);sv('av10_gasUrl',gasUrl);sv('av10_confirmUrl',confirmUrl);scheduleRefresh()}
+/* 保存のたびに、表示中の画面を最新に（再読み込みしなくても数字が古いままにならないように） */
+let _rfTimer=null;
+function scheduleRefresh(){if(_rfTimer)return;_rfTimer=setTimeout(function(){_rfTimer=null;try{refreshAll()}catch(e){}},0)}
+function refreshAll(){
+  renderGrid();
+  if(document.getElementById('screenAdmin').classList.contains('active')){
+    renderUserList();renderRecords();renderSheet();
+    if(document.getElementById('pSheet').classList.contains('active'))renderSyncUserList();
+  }
 }
-function roundFloor15(ts){const d=new Date(ts);d.setMinutes(Math.floor(d.getMinutes()/15)*15,0,0);return d.getTime();}
+
+/* ── 画面内ダイアログ（ブラウザの alert/confirm/prompt が使えない端末でも動くように） ── */
+function _dlg(msg,buttons){
+  const o=document.createElement('div');
+  o.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+  const box=document.createElement('div');
+  box.style.cssText='background:#fff;color:#222;border-radius:12px;padding:18px;max-width:440px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:15px;line-height:1.6';
+  const t=document.createElement('div');t.style.cssText='white-space:pre-wrap;margin-bottom:14px';t.textContent=msg;box.appendChild(t);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap';
+  buttons.forEach(function(b){
+    const x=document.createElement('button');x.type='button';x.textContent=b.label;
+    x.style.cssText='padding:10px 16px;border-radius:8px;border:1px solid #bbb;font-size:15px;cursor:pointer;background:'+(b.primary?'#185FA5':'#f3f3f3')+';color:'+(b.primary?'#fff':'#222');
+    x.onclick=function(){document.body.removeChild(o);if(b.fn)b.fn();};row.appendChild(x);
+  });
+  box.appendChild(row);o.appendChild(box);document.body.appendChild(o);
+}
+function notify(msg){_dlg(msg,[{label:'OK',primary:true}]);}
+function askConfirm(msg,onYes,yesLabel){_dlg(msg,[{label:'キャンセル'},{label:yesLabel||'OK',primary:true,fn:onYes}]);}
+function askChoice(msg,choices,cb){_dlg(msg,choices.map(function(c){return {label:c,primary:true,fn:function(){cb(c)}}}).concat([{label:'キャンセル'}]));}
+
+/* ── 利用終了（記録は残したまま、打刻画面などから外す） ──
+   u.endDate: 'YYYY-MM-DD'（その日まで利用。翌日から打刻画面に表示しない）／未設定=利用中 */
+function todayStr(){return new Date().toLocaleDateString('sv')}
+function isActiveUser(u){return !u.endDate||todayStr()<=u.endDate}
+function userLabel(u){return u.name+(isActiveUser(u)?'':'（利用終了）')}
+function userOptions(list){return list.map(function(u){return '<option value="'+u.id+'">'+userLabel(u)+'</option>'}).join('')}
+function usersActiveFirst(){return users.filter(isActiveUser).concat(users.filter(function(u){return !isActiveUser(u)}))}
+function p2(n){return String(n).padStart(2,'0')}
+/* ── サービス提供時間ルール（運営規程第5条：10:00〜15:00）──
+   開始: 打刻が10:00より前 → 10:00 / 10:00以降 → 打刻のまま
+   終了: 打刻が15:00以降 → 15:00 / 15:00より前 → 打刻のまま
+   打刻の生データは inRaw / outRaw に残し、記録票の時刻は in / out に持つ（丸めなし・分未満切り捨て） */
+function dayAt(ts,h,m){const d=new Date(ts);d.setHours(h,m||0,0,0);return d.getTime();}
+function toMin(ts){const d=new Date(ts);d.setSeconds(0,0);return d.getTime();}
+function recStartFromStamp(ts){return Math.max(toMin(ts),dayAt(ts,10));}
+function recEndFromStamp(ts){return Math.min(toMin(ts),dayAt(ts,15));}
+/* 利用記録のエラー判定（職員修正分にも表示だけ行う。値は変えない） */
+function ceil15(ts){const d=new Date(ts);const over=d.getSeconds()>0||d.getMilliseconds()>0;const m=d.getMinutes()+(over?1:0);d.setMinutes(Math.ceil(m/15)*15,0,0);return d.getTime();}
+function floor15(ts){const d=new Date(ts);d.setMinutes(Math.floor(d.getMinutes()/15)*15,0,0);return d.getTime();}
+function recErr(r){
+  if(r.status!=='利用')return '';
+  if(r.in>=dayAt(r.in,15))return '来所が15:00以降';
+  if(r.out!=null&&r.out<dayAt(r.in,10))return '退所が10:00より前';
+  if(r.out!=null&&r.out<r.in)return '退所が来所より前';
+  return '';
+}
+function isToday(ts){return new Date(ts).toDateString()===new Date().toDateString();}
+function stampSub(raw,rec){if(raw==null||rec==null||fmtT(raw)===fmtT(rec))return '';return '<div class="stamp-sub">打刻 '+fmtT(raw)+'</div>';}
+function editedBadge(r){
+  if(!r.edited)return '';
+  const t='修正者: '+(r.editedBy||'不明')+' / '+(r.editedAt?fmtD(r.editedAt)+' '+fmtT(r.editedAt):'');
+  return '<span class="tag-edited" title="'+t+'">修正済</span><div class="stamp-sub">'+(r.editedBy||'')+' '+(r.editedAt?(new Date(r.editedAt).getMonth()+1)+'/'+new Date(r.editedAt).getDate()+' '+fmtT(r.editedAt):'')+'</div>';
+}
+function inCellHtml(r){return (fmtT(r.in)||'-')+stampSub(r.inRaw,r.in);}
+function outCellHtml(r){
+  let h;
+  if(r.out!=null)h=fmtT(r.out)+stampSub(r.outRaw,r.out);
+  else h=isToday(r.in)?'<span style="color:#185FA5">出勤中</span>':'<span class="tag-miss">未打刻</span>';
+  const e=recErr(r);
+  if(e)h+='<div><span class="tag-err">エラー</span></div><div class="err-sub">'+e+'</div>';
+  return h+editedBadge(r);
+}
 function fmtT(ts){if(ts==null)return'';const d=new Date(ts);return p2(d.getHours())+':'+p2(d.getMinutes())}
 function fmtD(ts){if(!ts)return'-';const d=new Date(ts);return d.getFullYear()+'/'+p2(d.getMonth()+1)+'/'+p2(d.getDate())}
 function fmtMs(ms){if(!ms||ms<0)return'-';return Math.floor(ms/3600000)+'h'+p2(Math.floor(ms%3600000/60000))+'m'}
@@ -475,8 +610,9 @@ function calcWageMinutes(r){
   const y=inD.getFullYear(), mo=inD.getMonth(), da=inD.getDate();
   const floor=new Date(y,mo,da,10,0,0,0).getTime(); // 10:00より前は10:00起算
   const cap=new Date(y,mo,da,15,0,0,0).getTime();   // 15:00以降は切り捨て
-  const effIn=Math.max(r.in, floor);
-  const effOut=Math.min(r.out, cap);
+  // 工賃の丸め（事業所ルール）：開始は15分単位で切り上げ、終了は15分単位で切り捨て。記録票の時刻は丸めない
+  const effIn=ceil15(Math.max(r.in, floor));
+  const effOut=floor15(Math.min(r.out, cap));
   if(effOut<=effIn) return 0;
 
   let ms=effOut-effIn;
@@ -519,11 +655,14 @@ function startMClock(){
 function renderGrid(){
   const grid=document.getElementById('userGrid');
   const noMsg=document.getElementById('noUserMsg');
-  document.getElementById('totalCount').textContent=users.length;
-  document.getElementById('todayCount').textContent=users.filter(u=>isIn(u.id)).length;
-  if(!users.length){grid.innerHTML='';noMsg.style.display='block';return}
+  // 利用終了の方は表示しない（ただし退所打刻が済んでいない場合は、打刻できるよう表示する）
+  const vis=users.filter(function(u){return isActiveUser(u)||isIn(u.id)});
+  document.getElementById('totalCount').textContent=vis.length;
+  document.getElementById('todayCount').textContent=vis.filter(u=>isIn(u.id)).length;
+  if(!vis.length){grid.innerHTML='';noMsg.style.display='block';return}
   noMsg.style.display='none';
-  grid.innerHTML=users.map(function(u,i){
+  grid.innerHTML=vis.map(function(u){
+    const i=users.indexOf(u);
     const cin=isIn(u.id),c=avC(i),ar=getAct(u.id);
     return '<div class="uc'+(cin?' checked-in':'')+'" onclick="openPunch('+u.id+')">'+
       '<div class="uc-av" style="background:'+(cin?'#185FA5':c.bg)+';color:'+(cin?'#fff':c.fg)+'">'+ini(u.name)+'</div>'+
@@ -580,20 +719,93 @@ function closeModal(id){document.getElementById(id).classList.remove('open');cle
 function doIn(){
   const u=users.find(x=>x.id===curUid);if(!u)return;
   const mealVal=(u.mealEnabled===true)?(curMeal===true):false;
-  records.push({id:Date.now(),uid:curUid,in:roundCeil15(Date.now()),out:null,status:'利用',meal:mealVal,intake:null,note:'',exemptMinutes:0,wageOverrideMinutes:null});
+  const _now=Date.now();
+  records.push({id:Date.now(),uid:curUid,in:recStartFromStamp(_now),inRaw:_now,out:null,outRaw:null,edited:false,status:'利用',meal:mealVal,intake:null,note:'',exemptMinutes:0,wageOverrideMinutes:null});
   save();closeModal('modalIn');renderGrid();
 }
 function doOut(){
   const r=getAct(curUid);if(!r)return;
-  r.out=roundFloor15(Date.now());
+  const _n=Date.now();r.outRaw=_n;r.out=recEndFromStamp(_n);
   if(r.meal===true)r.intake=(curIntake!==undefined)?curIntake:null;
   save();closeModal('modalOut');renderGrid();
+  openConfirm(r.id);
+}
+
+/* ===== 退所時の本人確認 =====
+   ・「はい」のときだけ selfConfirmed=true（日時は記録しない）
+   ・職員が時刻を修正しても自動では外さない
+   ・打刻忘れ・職員の代行入力は、この画面を通らないので空欄のまま */
+let cfRid=null,cfTimer=null;
+function sheetIdFrom(v){ // URL または ID → ID。空欄は''、形式不正は null
+  v=(v||'').trim();if(!v)return '';
+  const m=v.match(/\/d\/([A-Za-z0-9_-]{20,})/);if(m)return m[1];
+  return /^[A-Za-z0-9_-]{20,}$/.test(v)?v:null;
+}
+function openConfirm(rid){
+  const r=records.find(x=>x.id===rid);if(!r)return;
+  const u=users.find(x=>x.id===r.uid);
+  cfRid=rid;
+  document.getElementById('cfName').textContent=(u?u.name:'')+' さん';
+  const rows=[['日付',fmtD(r.in)+'（'+dowStr(r.in)+'）'],
+    ['サービス提供状況',r.status||'利用'],
+    ['利用時間',fmtT(r.in)+' 〜 '+(r.out!=null?fmtT(r.out):'未打刻')],
+    ['食事提供',r.meal?'あり'+(r.intake!=null&&r.intake!==''?'（摂取量 '+r.intake+'%）':''):'なし']];
+  if(r.note)rows.push(['備考',r.note]);
+  const tb=document.getElementById('cfRows');tb.innerHTML='';
+  rows.forEach(function(x){
+    const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');
+    th.textContent=x[0];td.textContent=x[1];tr.appendChild(th);tr.appendChild(td);tb.appendChild(tr);
+  });
+  document.getElementById('cfMain').style.display='block';
+  document.getElementById('cfDone').style.display='none';
+  document.getElementById('modalConfirm').classList.add('open');
+  clearTimeout(cfTimer);
+  cfTimer=setTimeout(cfClose,90000); // 放置された場合は、チェックを入れずに閉じる
+}
+function cfAnswer(yes){
+  clearTimeout(cfTimer);
+  const r=records.find(x=>x.id===cfRid);
+  if(yes&&r){r.selfConfirmed=true;save();pushConfirm(r);}
+  document.getElementById('cfMsg').textContent=yes?'確認しました。おつかれさまでした':'スタッフにお問い合わせください';
+  document.getElementById('cfMain').style.display='none';
+  document.getElementById('cfDone').style.display='block';
+  cfTimer=setTimeout(cfClose,yes?4000:20000);
+}
+function cfClose(){
+  clearTimeout(cfTimer);cfRid=null;
+  document.getElementById('modalConfirm').classList.remove('open');
+  renderGrid();
+}
+
+/* スプレッドシートの「利用者確認欄」へ ✓ を書く／消す（GAS）。失敗しても本体の記録は残し、後で再送できる */
+function pushConfirm(r){
+  const u=users.find(x=>x.id===r.uid);
+  const url=confirmUrl||gasUrl;
+  if(!u||!u.sheetId||!url){delete r.confirmSynced;save();return Promise.resolve();}
+  const d=new Date(r.in);
+  return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({action:'confirmRecord',sheetId:u.sheetId,year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate(),checked:!!r.selfConfirmed})})
+  .then(function(res){return res.json()})
+  .then(function(data){r.confirmSynced=!!(data&&data.success);r.confirmErr=r.confirmSynced?undefined:((data&&data.error)||'');save();})
+  .catch(function(e){r.confirmSynced=false;r.confirmErr=String(e&&e.message||e);save();});
+}
+function pendingConfirms(){return records.filter(function(r){return r.confirmSynced===false});}
+function updateCfPend(){const el=document.getElementById('cfPendCnt');if(el)el.textContent=pendingConfirms().length;}
+function resendConfirms(){
+  const list=pendingConfirms(),m=document.getElementById('cfResendMsg');
+  m.style.display='block';m.style.color='var(--color-text-secondary)';
+  if(!list.length){m.textContent='未反映はありません';return;}
+  m.textContent='送信中…';
+  Promise.all(list.map(pushConfirm)).then(function(){
+    const n=pendingConfirms().length;updateCfPend();
+    m.style.color=n?'#993C1D':'#3B6D11';m.textContent=n?('反映できなかったもの：'+n+'件（URL・共有設定をご確認ください）'):'すべて反映しました';
+  });
 }
 
 function openAbsent(){
-  if(!users.length){alert('先に利用者を登録してください');return;}
+  if(!users.filter(isActiveUser).length){notify('利用中の利用者がいません。先に利用者を登録してください');return;}
   const sel=document.getElementById('abUser');
-  sel.innerHTML=users.map(u=>'<option value="'+u.id+'">'+u.name+'</option>').join('');
+  sel.innerHTML=userOptions(users.filter(isActiveUser));
   const today=new Date();
   document.getElementById('abDate').value=today.toLocaleDateString('sv');
   updateAbsentDow();
@@ -611,7 +823,7 @@ function saveAbsent(){
   const dateVal=document.getElementById('abDate').value;
   const status=document.getElementById('abStatus').value;
   const note=document.getElementById('abNote').value.trim();
-  if(!uid||!dateVal){alert('利用者と日付を選択してください');return;}
+  if(!uid||!dateVal){notify('利用者と日付を選択してください');return;}
   const inTs=new Date(dateVal+'T00:00:00').getTime();
   records.push({id:Date.now(),uid:uid,in:inTs,out:null,status:status,meal:false,intake:null,note:note,exemptMinutes:0,wageOverrideMinutes:null});
   save();closeModal('modalAbsent');renderRecords();
@@ -633,6 +845,7 @@ function showAdmin(){
   document.getElementById('adminBtn').style.display='none';
   renderUserList();populateSels();renderRecords();
   const n=new Date();document.getElementById('shMonth').value=n.getFullYear()+'-'+p2(n.getMonth()+1);
+  saveView();
 }
 function goMain(){
   document.getElementById('screenAdmin').classList.remove('active');
@@ -640,19 +853,55 @@ function goMain(){
   document.getElementById('hdrTitle').textContent='出退勤管理';
   document.getElementById('adminBtn').style.display='';
   renderGrid();
+  saveView();
 }
+/* 画面の状態を記憶（このタブを閉じるまで。15分以上操作がなければ復元しない） */
+const VS_KEY='av10_view',IDLE_MS=15*60*1000;
+let lastAct=Date.now(),lastViewSaved=0;
+function _v(id){const e=document.getElementById(id);return e?e.value:''}
+function saveView(){
+  try{
+    if(!document.getElementById('screenAdmin').classList.contains('active')){sessionStorage.removeItem(VS_KEY);return}
+    const tp=document.querySelector('.tab-panel.active');
+    sessionStorage.setItem(VS_KEY,JSON.stringify({t:Date.now(),tab:tp?tp.id:'pUsers',shUser:_v('shUser'),shMonth:_v('shMonth'),fUser:_v('fUser'),fDate:_v('fDate'),fExpMonth:_v('fExpMonth')}));
+    lastViewSaved=Date.now();
+  }catch(e){}
+}
+function restoreView(){
+  try{
+    const raw=sessionStorage.getItem(VS_KEY);if(!raw)return;
+    const v=JSON.parse(raw);
+    if(!v||Date.now()-v.t>IDLE_MS){sessionStorage.removeItem(VS_KEY);return}
+    showAdmin();
+    if(v.shMonth)document.getElementById('shMonth').value=v.shMonth;
+    document.getElementById('fDate').value=v.fDate||'';
+    document.getElementById('fExpMonth').value=v.fExpMonth||'';
+    populateSels();
+    document.getElementById('shUser').value=v.shUser||'';
+    document.getElementById('fUser').value=v.fUser||'';
+    const btn=document.querySelector('.tab-btn[onclick*="\''+v.tab+'\'"]');
+    if(btn)switchTab(v.tab,btn);
+    saveView();
+  }catch(e){}
+}
+function touchAct(){lastAct=Date.now();if(document.getElementById('screenAdmin').classList.contains('active')&&Date.now()-lastViewSaved>10000)saveView();}
+['pointerdown','keydown','touchstart'].forEach(function(ev){document.addEventListener(ev,touchAct,true)});
+setInterval(function(){
+  if(document.getElementById('screenAdmin').classList.contains('active')&&!document.querySelector('.modal-wrap.open')&&Date.now()-lastAct>IDLE_MS)goMain();
+},30000);
 function switchTab(id,el){
   document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
   document.getElementById(id).classList.add('active');el.classList.add('active');
   if(id==='pRecords')renderRecords();
   if(id==='pSheet'){populateSels();renderSheet();renderSyncUserList();}
-  if(id==='pSystem'){document.getElementById('gasUrl').value=gasUrl;}
+  if(id==='pSystem'){document.getElementById('gasUrl').value=gasUrl;document.getElementById('confirmUrl').value=confirmUrl;updateCfPend();}
+  saveView();
 }
 
 function saveGasUrl(){
   const v=document.getElementById('gasUrl').value.trim();
-  gasUrl=v;save();
+  gasUrl=v;confirmUrl=document.getElementById('confirmUrl').value.trim();save();
   const msg=document.getElementById('gasUrlMsg');
   msg.style.display='block';
   msg.style.color='#3B6D11';
@@ -670,15 +919,30 @@ function addUser(){
   const idno=document.getElementById('newIdNo').value.trim();
   const kei=document.getElementById('newKeiyaku').value.trim()||'23日/月';
   if(!nm)return;
-  if(users.some(u=>u.name===nm)){alert('同じ名前の利用者が既に存在します');return}
+  if(users.some(u=>u.name===nm)){notify('同じ名前の利用者が既に存在します');return}
   users.push({id:Date.now(),name:nm,idNo:idno,keiyaku:kei,mealEnabled:false});
   save();document.getElementById('newName').value='';document.getElementById('newIdNo').value='';document.getElementById('newKeiyaku').value='';
   renderUserList();populateSels();
 }
+function endUser(uid){
+  const u=users.find(x=>x.id===uid);if(!u)return;
+  askConfirm('「'+u.name+'」を「利用終了」にしますか？\n\n・本日が最終利用日になり、明日から打刻画面の名前一覧に表示されなくなります（今日はこのまま打刻できます）\n・これまでの打刻記録は残り、記録票PDF・CSV・月次シートはあとからでも出力できます\n・最終利用日を変えたい場合は「編集」から利用終了日を入力してください',function(){
+    u.endDate=todayStr();save();renderUserList();populateSels();renderGrid();
+  },'利用終了にする');
+}
+function resumeUser(uid){
+  const u=users.find(x=>x.id===uid);if(!u)return;
+  askConfirm('「'+u.name+'」を利用中に戻しますか？（打刻画面に再び表示されます）',function(){
+    delete u.endDate;save();renderUserList();populateSels();renderGrid();
+  },'利用再開');
+}
 function delUser(uid){
-  const u=users.find(x=>x.id===uid);if(!confirm('「'+u.name+'」を削除しますか？'))return;
-  users=users.filter(x=>x.id!==uid);records=records.filter(r=>r.uid!==uid);
-  save();renderUserList();populateSels();renderRecords();
+  const u=users.find(x=>x.id===uid);if(!u)return;
+  const n=records.filter(r=>r.uid===uid).length;
+  askConfirm('「'+u.name+'」を削除しますか？\n\n★この方の打刻記録 '+n+' 件もすべて消え、元に戻せません。\n利用が終わった方は、削除せず「利用終了」にすると記録が残ります。\n記録の保存期間が過ぎた方だけ削除してください。\n削除する前に、PDF・CSV・バックアップを取っておくことをおすすめします。',function(){
+    users=users.filter(x=>x.id!==uid);records=records.filter(r=>r.uid!==uid);
+    save();renderUserList();populateSels();renderRecords();renderGrid();
+  },'記録ごと削除する');
 }
 
 /* 利用者情報の編集（氏名・受給者証番号・契約支給量） */
@@ -689,6 +953,12 @@ function openUserEdit(uid){
   document.getElementById('ueName').value=u.name;
   document.getElementById('ueIdNo').value=u.idNo||'';
   document.getElementById('ueKeiyaku').value=u.keiyaku||'';
+  document.getElementById('ueEnd').value=u.endDate||'';
+  document.getElementById('ueSheet').value=u.sheetId||'';
+  const _k=kasanOn(u,todayStr());
+  document.getElementById('ueKasan').value=_k===null?'':(_k?'1':'0');
+  document.getElementById('ueKasanFrom').value=todayStr().slice(0,8)+'01';
+  onKasanChange();
   document.getElementById('ueMsg').style.display='none';
   openModal('modalUserEdit');
 }
@@ -703,28 +973,67 @@ function saveUserEdit(){
   if(users.some(function(x){return x.id!==editingUserId && x.name===newName})){
     msg.style.display='block';msg.textContent='同じ名前の利用者が既に存在します';return;
   }
+  const kV=document.getElementById('ueKasan').value,kCur=kasanOn(u,todayStr()),kFrom=document.getElementById('ueKasanFrom').value;
+  if(kV===''&&kCur!==null){msg.style.display='block';msg.textContent='食事提供加算は「対象」か「対象外」を選んでください';return}
+  if(kV!==''&&kCur!==null&&(kV==='1')!==kCur&&!kFrom){msg.style.display='block';msg.textContent='食事提供加算がいつから変わるかを入力してください';return}
+  if(kV!==''&&(kV==='1')!==kCur)setKasan(u,kV==='1',kFrom);
   u.name=newName;
   u.idNo=newIdNo;
   u.keiyaku=newKeiyaku||'23日/月';
+  const endV=document.getElementById('ueEnd').value;
+  if(endV)u.endDate=endV;else delete u.endDate;
+  const shV=sheetIdFrom(document.getElementById('ueSheet').value);
+  if(shV===null){msg.style.display='block';msg.textContent='スプレッドシートのURLまたはIDの形式が正しくありません';return;}
+  if(shV)u.sheetId=shV;else delete u.sheetId;
   save();
   closeModal('modalUserEdit');
-  renderUserList();populateSels();renderRecords();
+  renderUserList();populateSels();renderRecords();renderGrid();
 }
 
+/* 食事提供加算の対象／対象外（お弁当の記録とは別に管理）
+   u.kasan=[{from:'',v:true},{from:'2027-04-01',v:false}] … 途中で変わっても、過去の月の記録票は変わらない。未設定は請求しない扱い */
+function dayStr(ts){return new Date(ts).toLocaleDateString('sv')}
+function kasanOn(u,ds){ // true=対象 / false=対象外 / null=未設定
+  const h=(u&&u.kasan)||[];let v=null;
+  h.forEach(function(x){if(!x.from||x.from<=ds)v=x.v;});
+  return v;
+}
+function mealKasan(r){ // 食事ありの記録が加算に載るか。食事なし・欠席は false
+  if(isAbsent(r.status)||r.meal!==true)return false;
+  return kasanOn(users.find(x=>x.id===r.uid),dayStr(r.in));
+}
+function setKasan(u,v,from){
+  const h=((u.kasan||[]).filter(function(x){return !x.from||x.from<from}));
+  if(!h.length)u.kasan=[{from:'',v:v}]; // 最初の設定は過去の記録も含めて適用
+  else{h.push({from:from,v:v});u.kasan=h;}
+}
+function kasanLabel(u){const v=kasanOn(u,todayStr());return v===true?'対象':v===false?'対象外':'未設定'}
+function mealTag(r){
+  const k=mealKasan(r);
+  return '<span class="tag-meal">あり</span>'+(k===false?'<div class="stamp-sub">加算対象外</div>':k===null?'<div class="stamp-sub" style="color:#993C1D">加算 未設定</div>':'');
+}
+function onKasanChange(){
+  const u=users.find(x=>x.id===editingUserId),v=document.getElementById('ueKasan').value;
+  const cur=u?kasanOn(u,todayStr()):null;
+  document.getElementById('ueKasanFromBox').style.display=(cur!==null&&v!==''&&(v==='1')!==cur)?'block':'none';
+}
 function renderUserList(){
-  document.getElementById('userCountBadge').textContent=users.length;
+  const _act=users.filter(isActiveUser).length;
+  document.getElementById('userCountBadge').textContent=_act+(users.length>_act?'名 ／ 利用終了'+(users.length-_act):'');
   const tb=document.getElementById('userListTbl');
-  if(!users.length){tb.innerHTML='<tr><td colspan="8" class="empty-row">利用者を追加してください</td></tr>';return}
+  if(!users.length){tb.innerHTML='<tr><td colspan="9" class="empty-row">利用者を追加してください</td></tr>';return}
   tb.innerHTML=users.map(function(u,i){
     const on=u.mealEnabled===true;
-    return '<tr>'+
+    return '<tr'+(isActiveUser(u)?'':' style="opacity:.65"')+'>'+
       '<td style="color:var(--color-text-secondary)">'+(i+1)+'</td>'+
-      '<td style="font-weight:500">'+u.name+'</td>'+
+      '<td style="font-weight:500">'+u.name+(u.endDate?(isActiveUser(u)?' <span class="tag-ended" style="background:#faeeda;color:#633806">利用終了予定 '+u.endDate.replace(/-/g,'/')+'（翌日から非表示）</span>':' <span class="tag-ended">利用終了 '+u.endDate.replace(/-/g,'/')+'</span>'):'')+'</td>'+
       '<td style="font-size:11px;font-variant-numeric:tabular-nums">'+(u.idNo||'-')+'</td>'+
       '<td>'+(u.keiyaku||'-')+'</td>'+
       '<td><span class="'+(isIn(u.id)?'tag-in':'tag-off')+'">'+(isIn(u.id)?'出勤中':'退勤済')+'</span></td>'+
       '<td><button id="mealBtn_'+u.id+'" class="meal-toggle-btn'+(on?' on':'')+'" onclick="toggleMealUser('+u.id+')">'+(on?'ON':'OFF')+'</button></td>'+
-      '<td><button class="btn btn-xs btn-amber" onclick="openUserEdit('+u.id+')">編集</button></td>'+
+      '<td style="white-space:nowrap'+(on&&kasanLabel(u)==='未設定'?';color:#993C1D;font-weight:500':'')+'">'+(on||kasanLabel(u)!=='未設定'?kasanLabel(u):'-')+'</td>'+
+      '<td style="white-space:nowrap"><button class="btn btn-xs btn-amber" onclick="openUserEdit('+u.id+')">編集</button> '+
+        (isActiveUser(u)?'<button class="btn btn-xs" onclick="endUser('+u.id+')">利用終了</button>':'<button class="btn btn-xs btn-green" onclick="resumeUser('+u.id+')">利用再開</button>')+'</td>'+
       '<td><button class="btn btn-xs btn-red" onclick="delUser('+u.id+')">削除</button></td>'+
     '</tr>';
   }).join('');
@@ -734,12 +1043,16 @@ function populateSels(){
   ['fUser','shUser'].forEach(function(id){
     const s=document.getElementById(id),cur=s.value;
     s.innerHTML='<option value="">'+(id==='fUser'?'全員':'利用者を選択')+'</option>'+
-      users.map(u=>'<option value="'+u.id+'">'+u.name+'</option>').join('');
+      userOptions(usersActiveFirst());
     if(cur)s.value=cur;
   });
 }
 function clearFilter(){document.getElementById('fUser').value='';document.getElementById('fDate').value='';renderRecords()}
 
+function confCell(r){
+  if(!r.selfConfirmed)return '';
+  return '<span class="tag-conf">✓</span>'+(r.confirmSynced===false?'<div class="stamp-sub" style="color:#993C1D">シート未反映</div>':'');
+}
 function renderRecords(){
   populateSels();
   const uid=+document.getElementById('fUser').value||null;
@@ -748,7 +1061,7 @@ function renderRecords(){
   if(uid)recs=recs.filter(r=>r.uid===uid);
   if(date){const ds=new Date(date).toDateString();recs=recs.filter(r=>new Date(r.in).toDateString()===ds)}
   const tb=document.getElementById('recTbl');
-  if(!recs.length){tb.innerHTML='<tr><td colspan="11" class="empty-row">記録がありません</td></tr>';return}
+  if(!recs.length){tb.innerHTML='<tr><td colspan="12" class="empty-row">記録がありません</td></tr>';return}
   tb.innerHTML=recs.map(function(r){
     const u=users.find(x=>x.id===r.uid);
     const dow=dowStr(r.in);
@@ -761,12 +1074,13 @@ function renderRecords(){
       '<td class="'+dowCls+'">'+dow+'</td>'+
       '<td>'+(u?u.name:'不明')+'</td>'+
       '<td>'+statusCell+'</td>'+
-      '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':(fmtT(r.in)||'-'))+'</td>'+
-      '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':(r.out!=null?fmtT(r.out):'<span style="color:#185FA5">出勤中</span>'))+'</td>'+
+      '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':inCellHtml(r))+'</td>'+
+      '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':outCellHtml(r))+'</td>'+
       '<td style="font-variant-numeric:tabular-nums">'+(r.status==='利用'&&r.out!=null?fmtWageMin(wageMin):'-')+'</td>'+
-      '<td>'+(absent?'-':(r.meal?'<span class="tag-meal">あり</span>':'<span class="tag-off">なし</span>'))+'</td>'+
+      '<td>'+(absent?'-':(r.meal?mealTag(r):'<span class="tag-off">なし</span>'))+'</td>'+
       '<td>'+(absent?'-':(r.meal?intFmt(r.intake):'-'))+'</td>'+
       '<td style="max-width:80px;font-size:11px;color:var(--color-text-secondary)">'+(r.note||'')+'</td>'+
+      '<td>'+confCell(r)+'</td>'+
       '<td style="display:flex;gap:4px">'+
         '<button class="btn btn-xs btn-amber" onclick="openEdit('+r.id+')">編集</button>'+
         '<button class="btn btn-xs btn-red" onclick="delRec('+r.id+')">削除</button>'+
@@ -774,6 +1088,16 @@ function renderRecords(){
     '</tr>';
   }).join('');
 }
+
+/* 時刻の直接入力：「1030」「10:30」「930」→ HH:MM。空欄は''、形式が正しくないときは null */
+function parseHM(str){
+  str=(str||'').trim();if(str==='')return '';
+  const m=str.match(/^(\d{1,2}):?(\d{2})$/);if(!m)return null;
+  const h=+m[1],mi=+m[2];if(h>23||mi>59)return null;
+  return p2(h)+':'+p2(mi);
+}
+function getHM(id){return parseHM(document.getElementById(id).value)}
+function normTimeField(el){const v=parseHM(el.value);if(v)el.value=v;}
 
 let editingId=null;
 function openEdit(rid){
@@ -799,11 +1123,18 @@ function openEditInner(rid){
   document.getElementById('eInTime').value=p2(inD.getHours())+':'+p2(inD.getMinutes());
   if(r.out!=null){const outD=new Date(r.out);document.getElementById('eOutTime').value=p2(outD.getHours())+':'+p2(outD.getMinutes());}
   else{document.getElementById('eOutTime').value='';}
+  document.getElementById('eTimeErr').textContent='';
+  document.getElementById('eRawInfo').textContent=(r.inRaw!=null||r.outRaw!=null)
+    ?'打刻（生データ）：来所 '+(r.inRaw!=null?fmtT(r.inRaw):'なし')+' ／ 退所 '+(r.outRaw!=null?fmtT(r.outRaw):'なし')+'　※ここを直しても打刻データは残ります'
+    :(r.edited?'手入力の記録です':'打刻データなし');
+  document.getElementById('eEditor').value=''; // 共用タブレットのため、前回の名前は引き継がない
+  document.getElementById('eEditorErr').textContent='';
   document.getElementById('eMeal').value=r.meal?'1':'0';
   const intakeEl=document.getElementById('eIntake');
   intakeEl.value=(r.intake!=null&&r.intake!=='')?String(r.intake):'';
   toggleEditIntake();
   document.getElementById('eNote').value=r.note||'';
+  document.getElementById('eConfirm').value=r.selfConfirmed?'1':'0';
   document.getElementById('eExempt').value=r.exemptMinutes||0;
   // 工賃対象時間欄の初期表示：既存の値（オーバーライドがあればそれ、無ければ自動計算値）
   document.getElementById('eWageHours').value=wageHours(calcWageMinutes(r));
@@ -824,8 +1155,8 @@ function updateWagePreview(){
 /* 開始・終了時間・対象外時間から、新ルール（10時起算・12-13時休憩・15時カット）で工賃対象時間を計算し、入力欄に反映 */
 function recalcWageFromTimes(){
   const dateVal=document.getElementById('eDate').value;
-  const inTimeVal=document.getElementById('eInTime').value;
-  const outTimeVal=document.getElementById('eOutTime').value;
+  const inTimeVal=getHM('eInTime');
+  const outTimeVal=getHM('eOutTime');
   const exemptVal=Number(document.getElementById('eExempt').value)||0;
   const wageEl=document.getElementById('eWageHours');
   if(!dateVal||!inTimeVal||!outTimeVal){wageEl.value='';return;}
@@ -846,17 +1177,37 @@ function toggleEditIntake(){
 function saveEdit(){
   const r=records.find(x=>x.id===editingId);if(!r)return;
   const dateVal=document.getElementById('eDate').value;
-  const inTimeVal=document.getElementById('eInTime').value;
-  const outTimeVal=document.getElementById('eOutTime').value;
-  if(dateVal&&inTimeVal){const newIn=new Date(dateVal+'T'+inTimeVal+':00');if(!isNaN(newIn))r.in=newIn.getTime();}
-  else if(dateVal){const newIn=new Date(dateVal+'T00:00:00');if(!isNaN(newIn))r.in=newIn.getTime();}
-  if(outTimeVal){const newOut=new Date(dateVal+'T'+outTimeVal+':00');if(!isNaN(newOut))r.out=newOut.getTime();}
-  else{r.out=null;}
+  const inTimeVal=getHM('eInTime');
+  const outTimeVal=getHM('eOutTime');
+  if(inTimeVal===null||outTimeVal===null){ // 形式が違うときは保存せず、画面内にメッセージを出す
+    document.getElementById('eTimeErr').textContent='時刻は「10:30」または「1030」の形で入力してください（24時間表記）';
+    document.getElementById(inTimeVal===null?'eInTime':'eOutTime').focus();return;
+  }
+  document.getElementById('eTimeErr').textContent='';
+  let newInTs=r.in,newOutTs=r.out;
+  if(dateVal&&inTimeVal){const t=new Date(dateVal+'T'+inTimeVal+':00');if(!isNaN(t))newInTs=t.getTime();}
+  else if(dateVal){const t=new Date(dateVal+'T00:00:00');if(!isNaN(t))newInTs=t.getTime();}
+  if(outTimeVal){const t=new Date(dateVal+'T'+outTimeVal+':00');if(!isNaN(t))newOutTs=t.getTime();}
+  else{newOutTs=null;}
+  // 時刻が変わった（または職員が新規追加した）場合は「修正済み」として記録。入力値はルールを再適用せずそのまま保存
+  const timeChanged=sheetAddingNew||newInTs!==r.in||newOutTs!==r.out;
+  if(timeChanged){
+    const nm=document.getElementById('eEditor').value;
+    if(!nm.trim()){ // 名前なしでは保存しない（画面内にメッセージを出す）
+      const er=document.getElementById('eEditorErr');er.textContent='時刻を変更したので、修正者名を入力してください';
+      document.getElementById('eEditor').focus();return;
+    }
+    r.edited=true;r.editedBy=nm.trim();r.editedAt=Date.now();
+  }
+  r.in=newInTs;r.out=newOutTs;
   r.status=document.getElementById('eStatus').value;
   r.meal=document.getElementById('eMeal').value==='1';
   const intV=document.getElementById('eIntake').value;
   r.intake=r.meal?(intV===''?null:Number(intV)):null;
   r.note=document.getElementById('eNote').value.trim();
+  const newConf=document.getElementById('eConfirm').value==='1';
+  const confChanged=newConf!==!!r.selfConfirmed;
+  r.selfConfirmed=newConf; // 日時は残さない。edited（修正済）にも影響させない
   r.exemptMinutes=Number(document.getElementById('eExempt').value)||0;
 
   // 工賃対象時間：管理者が直接編集していればオーバーライドとして保存、そうでなければ自動計算に戻す
@@ -869,7 +1220,7 @@ function saveEdit(){
   wageManuallyEdited=false;
 
   sheetAddingNew=false; // 保存したので仮レコード削除はしない
-  save();closeModal('modalEdit');renderRecords();
+  save();if(confChanged)pushConfirm(r);closeModal('modalEdit');renderRecords();
   if(document.getElementById('pSheet').classList.contains('active'))renderSheet();
 }
 /* 編集モーダルのキャンセル。月次シートから新規追加した直後なら仮レコードを破棄 */
@@ -885,13 +1236,13 @@ function cancelEdit(){
     closeModal('modalEdit');
   }
 }
-function delRec(rid){if(!confirm('削除しますか？'))return;records=records.filter(r=>r.id!==rid);save();renderRecords()}
+function delRec(rid){askConfirm('この記録を削除しますか？',function(){records=records.filter(r=>r.id!==rid);save();renderRecords()},'削除する')}
 
 function renderSheet(){
   const uid=+document.getElementById('shUser').value||null;
   const month=document.getElementById('shMonth').value;
   if(!uid||!month){
-    document.getElementById('shTbl').innerHTML='<tr><td colspan="10" class="empty-row">利用者と年月を選択してください</td></tr>';
+    document.getElementById('shTbl').innerHTML='<tr><td colspan="11" class="empty-row">利用者と年月を選択してください</td></tr>';
     document.getElementById('shMetrics').style.display='none';return;
   }
   const parts=month.split('-');const y=+parts[0],m=+parts[1];
@@ -903,7 +1254,7 @@ function renderSheet(){
     const dr=mr.filter(r=>new Date(r.in).getDate()===d);
     const cls=dow===6?'sat':dow===0?'sun':'';
     if(!dr.length){
-      rows.push('<tr class="'+(isW?'weekend-row':'')+'"><td class="'+cls+'">'+m+'/'+d+'</td><td class="'+cls+'">'+DAYS[dow]+'</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td>'+
+      rows.push('<tr class="'+(isW?'weekend-row':'')+'"><td class="'+cls+'">'+m+'/'+d+'</td><td class="'+cls+'">'+DAYS[dow]+'</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td></td><td></td>'+
         '<td><div style="display:flex;gap:4px"><button class="btn btn-xs btn-green" onclick="sheetAddRecord('+uid+','+y+','+m+','+d+')">通所追加</button><button class="btn btn-xs btn-red" onclick="sheetAddAbsent('+uid+','+y+','+m+','+d+')">欠席登録</button></div></td></tr>');
     } else {
       dr.forEach(function(r){
@@ -914,12 +1265,13 @@ function renderSheet(){
         if(absent)ab++;
         rows.push('<tr class="'+(isW?'weekend-row':'')+'"><td class="'+cls+'">'+m+'/'+d+'</td><td class="'+cls+'">'+DAYS[dow]+'</td>'+
           '<td>'+(absent?'<span class="tag-absent">'+r.status+'</span>':(r.status||'-'))+'</td>'+
-          '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':(fmtT(r.in)||'-'))+'</td>'+
-          '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':(r.out!=null?fmtT(r.out):'<span style="color:#185FA5">出勤中</span>'))+'</td>'+
+          '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':inCellHtml(r))+'</td>'+
+          '<td style="font-variant-numeric:tabular-nums">'+(absent?'-':outCellHtml(r))+'</td>'+
           '<td style="font-variant-numeric:tabular-nums">'+(isUse&&r.out!=null?fmtWageMin(wageMin):'-')+'</td>'+
-          '<td>'+(absent?'-':(r.meal?'<span class="tag-meal">あり</span>':'-'))+'</td>'+
+          '<td>'+(absent?'-':(r.meal?mealTag(r):'-'))+'</td>'+
           '<td>'+(absent?'-':(r.meal?intFmt(r.intake):'-'))+'</td>'+
           '<td style="font-size:11px;color:var(--color-text-secondary)">'+(r.note||'')+'</td>'+
+          '<td>'+confCell(r)+'</td>'+
           '<td><div style="display:flex;gap:4px"><button class="btn btn-xs btn-amber" onclick="openEdit('+r.id+')">編集</button><button class="btn btn-xs btn-red" onclick="sheetDelRec('+r.id+')">削除</button></div></td></tr>');
       });
     }
@@ -935,20 +1287,14 @@ function renderSheet(){
 /* 月次シートから欠席を直接登録（分類を選んでもらう） */
 function sheetAddAbsent(uid,y,m,d){
   const u=users.find(x=>x.id===uid);if(!u)return;
-  const ans=prompt('【'+u.name+' '+m+'/'+d+'】欠席の種類を入力してください。\n\n1 = 欠席（加算あり）\n2 = 欠席（加算なし）\n\n番号を入力:','1');
-  if(ans===null)return;
-  let status;
-  if(ans.trim()==='1')status='欠席（加算あり）';
-  else if(ans.trim()==='2')status='欠席（加算なし）';
-  else{alert('1 または 2 を入力してください');return;}
-  const note=prompt('備考（任意・空欄可）','')||'';
-  const inTs=new Date(y,m-1,d,0,0,0).getTime();
-  records.push({id:Date.now(),uid:uid,in:inTs,out:null,status:status,meal:false,intake:null,note:note.trim(),exemptMinutes:0,wageOverrideMinutes:null});
-  save();renderSheet();
+  askChoice('【'+u.name+' '+m+'/'+d+'】欠席の種類を選んでください',['欠席（加算あり）','欠席（加算なし）'],function(status){
+    const inTs=new Date(y,m-1,d,0,0,0).getTime();
+    records.push({id:Date.now(),uid:uid,in:inTs,out:null,status:status,meal:false,intake:null,note:'',exemptMinutes:0,wageOverrideMinutes:null});
+    save();renderSheet();
+  });
 }
 function sheetDelRec(rid){
-  if(!confirm('この記録を削除しますか？'))return;
-  records=records.filter(r=>r.id!==rid);save();renderSheet();
+  askConfirm('この記録を削除しますか？',function(){records=records.filter(r=>r.id!==rid);save();renderSheet();},'削除する');
 }
 
 /* 月次シートから通所（利用）を新規追加。新規レコードを作って編集モーダルを開く */
@@ -971,14 +1317,66 @@ function openEditFromSheet(rid){
 function exportPDF(){
   const uid=+document.getElementById('shUser').value||null;
   const month=document.getElementById('shMonth').value;
-  if(!uid||!month){alert('利用者と年月を選択してください');return}
-  const u=users.find(x=>x.id===uid);if(!u)return;
+  if(!uid||!month){notify('利用者と年月を選択してください');return}
   const parts=month.split('-');const y=+parts[0],m=+parts[1];
+  const bad=records.filter(function(r){const d=new Date(r.in);return r.uid===uid&&d.getFullYear()===y&&d.getMonth()+1===m&&r.status==='利用'&&(recErr(r)||(r.out==null&&!isToday(r.in)))});
+  if(!window.jspdf||!window.jspdf.jsPDF){notify('PDFを作る部品（jsPDF）を読み込めていません。\nインターネットに接続されているか確認して、ページを再読み込みしてからもう一度お試しください。');return}
+  const kNone=records.some(function(r){const d=new Date(r.in);return r.uid===uid&&d.getFullYear()===y&&d.getMonth()+1===m&&mealKasan(r)===null});
+  const warn=[];
+  if(bad.length)warn.push('未打刻またはエラーの記録が'+bad.length+'件あります（記録票には「未打刻」と表示されます）。');
+  if(kNone)warn.push('食事提供加算の「対象／対象外」が未設定です。食事提供の欄は空欄で出力されます（利用者の「編集」で設定できます）。');
+  if(warn.length){askConfirm(warn.join('\n')+'\nこのまま出力しますか？',runPDF,'このまま出力');}
+  else runPDF();
+}
+function runPDF(){
+  try{exportPDFCore();}
+  catch(e){notify('PDFの作成に失敗しました。\n画面を再読み込みしてもう一度お試しください。\n（'+(e&&e.message?e.message:e)+'）');}
+}
+/* その月に記録がある全員分を、1人1ページで1つのPDFにまとめる */
+function exportPDFAll(){
+  const month=document.getElementById('shMonth').value;
+  if(!month){notify('年月を選択してください');return}
+  if(!window.jspdf||!window.jspdf.jsPDF){notify('PDFを作る部品（jsPDF）を読み込めていません。\nインターネットに接続されているか確認して、ページを再読み込みしてからもう一度お試しください。');return}
+  const y=+month.split('-')[0],m=+month.split('-')[1];
+  const inM=function(r){const d=new Date(r.in);return d.getFullYear()===y&&d.getMonth()+1===m};
+  const list=users.filter(function(u){return records.some(function(r){return r.uid===u.id&&inM(r)})});
+  if(!list.length){notify(y+'年'+m+'月の記録がある利用者がいません');return}
+  const names=function(f){return list.filter(function(u){return records.some(function(r){return r.uid===u.id&&inM(r)&&f(r)})}).map(function(u){return u.name}).join('、')};
+  const bad=names(function(r){return r.status==='利用'&&(recErr(r)||(r.out==null&&!isToday(r.in)))}),kNone=names(function(r){return mealKasan(r)===null});
+  let msg=y+'年'+m+'月の記録がある'+list.length+'名分を、1つのPDFにまとめます（1人1ページ）。';
+  if(bad)msg+='\n\n【未打刻・エラーあり】\n'+bad;
+  if(kNone)msg+='\n\n【食事提供加算が未設定（食事欄は空欄になります）】\n'+kNone;
+  askConfirm(msg,function(){runPDFAll(list.map(function(u){return u.id}),y,m)},'出力する');
+}
+function runPDFAll(ids,y,m){
+  const btn=document.getElementById('pdfAllBtn'),label='全員分をまとめてPDF';
+  const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true});let i=0;
+  btn.disabled=true;
+  const end=function(){btn.disabled=false;btn.textContent=label};
+  const step=function(){
+    try{
+      if(i<ids.length){if(i)doc.addPage('a4','landscape');drawRecordPage(doc,ids[i],y,m);i++;btn.textContent='作成中 '+i+' / '+ids.length;setTimeout(step,0);return}
+      doc.save(y+'年'+m+'月_全員分_サービス提供実績記録票.pdf');end();
+    }catch(e){end();notify('PDFの作成に失敗しました。\n画面を再読み込みしてもう一度お試しください。\n（'+(e&&e.message?e.message:e)+'）');}
+  };
+  btn.textContent='作成中…';setTimeout(step,0);
+}
+function exportPDFCore(){
+  const uid=+document.getElementById('shUser').value||null;
+  const month=document.getElementById('shMonth').value;
+  if(!uid||!month){notify('利用者と年月を選択してください');return}
+  const u=users.find(x=>x.id===uid);if(!u)return;
+  const y=+month.split('-')[0],m=+month.split('-')[1];
+  const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  drawRecordPage(doc,uid,y,m);
+  doc.save(u.name+'_'+y+'年'+m+'月_サービス提供実績記録票.pdf');
+}
+/* 実績記録票1名分を、doc の今のページに描く */
+function drawRecordPage(doc,uid,y,m){
+  const u=users.find(x=>x.id===uid);
   const dim=new Date(y,m,0).getDate();
   const wareki='令和'+(y-2018)+'年'+m+'月分';
   const mr=records.filter(function(r){const d=new Date(r.in);return r.uid===uid&&d.getFullYear()===y&&d.getMonth()+1===m});
-  const jsPDF=window.jspdf.jsPDF;
-  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
   const PW=297,PH=210,ML=8,MT=6,MR=8;const CW=PW-ML-MR;const px=function(v){return Math.round(v*3.78)};
 
   const hCanvas=document.createElement('canvas');
@@ -1010,20 +1408,20 @@ function exportPDF(){
   const cols=[
     {head:'日付',w:14},{head:'曜日',w:8},{head:'サービス\n提供状況',w:20},
     {head:'開始\n時間',w:14},{head:'終了\n時間',w:14},{head:'食事\n提供',w:12},
-    {head:'摂取量',w:14},{head:'備考',w:CW-14-8-20-14-14-12-14}
+    {head:'摂取量',w:14},{head:'本人\n確認',w:12},{head:'備考',w:CW-14-8-20-14-14-12-14-12}
   ];
   const tRows=[];let wdTotal=0,mcTotal=0,abTotal=0;
   for(let d=1;d<=dim;d++){
     const dt=new Date(y,m-1,d),dow=dt.getDay();
     const dr=mr.filter(r=>new Date(r.in).getDate()===d);
     if(!dr.length){
-      tRows.push({d:d,dow:dow,status:'',inT:'',outT:'',meal:false,intake:null,note:'',isW:dow===0||dow===6,absent:false});
+      tRows.push({d:d,dow:dow,status:'',inT:'',outT:'',meal:false,intake:null,note:'',conf:false,isW:dow===0||dow===6,absent:false});
     } else {
       dr.forEach(function(r){
         const absent=isAbsent(r.status);
-        if(!absent&&r.out!=null)wdTotal++;if(!absent&&r.meal)mcTotal++;if(absent)abTotal++;
-        tRows.push({d:d,dow:dow,status:r.status||'',inT:absent?'':fmtT(r.in),outT:absent?'':(r.out!=null?fmtT(r.out):''),
-          meal:absent?false:r.meal,intake:r.intake,note:r.note||'',isW:dow===0||dow===6,absent:absent});
+        if(!absent&&r.out!=null)wdTotal++;const mk=mealKasan(r)===true;if(mk)mcTotal++;if(absent)abTotal++;
+        tRows.push({d:d,dow:dow,status:r.status||'',inT:absent?'':fmtT(r.in),outT:absent?'':(r.out!=null?fmtT(r.out):'未打刻'),
+          meal:mk,intake:r.intake,note:r.note||'',conf:!!r.selfConfirmed,isW:dow===0||dow===6,absent:absent});
       });
     }
   }
@@ -1052,7 +1450,7 @@ function exportPDF(){
     ctx.textAlign='center';
     ctx.fillStyle=row.absent?'#993C1D':(row.dow===6?'#185FA5':row.dow===0?'#993C1D':'#111');
     ctx.font=px(2.9)+'px sans-serif';
-    const rowData=[m+'/'+row.d,DAYS[row.dow],row.status,row.inT,row.outT,row.meal?'○':'',row.meal?intFmt(row.intake):'',row.note];
+    const rowData=[m+'/'+row.d,DAYS[row.dow],row.status,row.inT,row.outT,row.meal?'○':'',row.meal?intFmt(row.intake):'',row.conf?'✓':'',row.note];
     colX=0;
     cols.forEach(function(col,ci){
       const cw=px(col.w);const txt=rowData[ci]||'';
@@ -1078,9 +1476,11 @@ function exportPDF(){
   const tableTop=MT+hMM+1;const tableH=cy/3.78;const availH=PH-tableTop-4;
   doc.addImage(tCanvas.toDataURL('image/png'),'PNG',ML,tableTop,CW,Math.min(tableH,availH));
   doc.setFontSize(8);doc.setTextColor(150);
-  doc.text('出力日: '+new Date().toLocaleDateString('ja-JP'),ML,PH-3);
+  const fc=document.createElement('canvas');fc.width=px(60)*2;fc.height=px(5)*2; // 日本語はPDF標準の字体で出せないため画像で描く
+  const fx=fc.getContext('2d');fx.fillStyle='#fff';fx.fillRect(0,0,fc.width,fc.height);fx.fillStyle='#777';fx.font=(px(2.8)*2)+'px sans-serif';
+  fx.fillText('出力日: '+new Date().toLocaleDateString('ja-JP'),0,px(3.6)*2);
+  doc.addImage(fc.toDataURL('image/png'),'PNG',ML,PH-6.6,60,5);
   doc.text('1 / 1',PW-MR,PH-3,{align:'right'});
-  doc.save(u.name+'_'+y+'年'+m+'月_サービス提供実績記録票.pdf');
 }
 
 /* ══════════════════════════════════
@@ -1110,7 +1510,7 @@ function renderSyncUserList(){
     const checked=syncSelectedUids.has(u.id)?'checked':'';
     return '<label style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;cursor:pointer">'+
       '<input type="checkbox" data-uid="'+u.id+'" '+checked+' onchange="toggleSyncUser('+u.id+',this.checked)">'+
-      u.name+
+      userLabel(u)+
       '</label>';
   }).join('');
 }
@@ -1126,13 +1526,13 @@ function syncSelectAll(v){
 
 function syncToGoogle(){
   const month=document.getElementById('shMonth').value;
-  if(!month){alert('年月を選択してください');return}
+  if(!month){notify('年月を選択してください');return}
   if(!gasUrl){
-    alert('先に「システム」タブでGoogle連携先URLを設定してください');
+    notify('先に「システム」タブでGoogle連携先URLを設定してください');
     return;
   }
   if(!syncSelectedUids || syncSelectedUids.size===0){
-    alert('連携する利用者を1人以上選択してください');
+    notify('連携する利用者を1人以上選択してください');
     return;
   }
   const parts=month.split('-');const y=+parts[0],m=+parts[1];
@@ -1160,7 +1560,7 @@ function syncToGoogle(){
   }).filter(function(s){return s.workDays>0}); // 対象月に利用実績のない人は送らない
 
   if(!summary.length){
-    alert('選択した利用者の中に、対象月の「利用」記録がある人がいません');
+    notify('選択した利用者の中に、対象月の「利用」記録がある人がいません');
     return;
   }
 
@@ -1206,8 +1606,46 @@ function changePin(){
   pin=np;save();msg.style.color='#3B6D11';msg.textContent='PINを変更しました';
   ['curPin','newPin','newPin2'].forEach(function(id){document.getElementById(id).value=''});
 }
+/* 打刻記録の出力（運営指導等で打刻の根拠を示すための一覧）：打刻の生データ／記録票の時刻／修正の履歴を並べる */
+function exportStampCSV(){
+  const el=document.getElementById('fExpMonth');
+  if(!el.value){el.value=new Date().toLocaleDateString('sv').slice(0,7);}
+  const parts=el.value.split('-');const y=+parts[0],m=+parts[1];
+  const uid=+document.getElementById('fUser').value||null;
+  const recs=records.filter(function(r){const d=new Date(r.in);return d.getFullYear()===y&&d.getMonth()+1===m&&(!uid||r.uid===uid)})
+    .sort(function(a,b){const ua=(users.find(x=>x.id===a.uid)||{}).name||'',ub=(users.find(x=>x.id===b.uid)||{}).name||'';return ua<ub?-1:ua>ub?1:a.in-b.in});
+  if(!recs.length){notify(y+'年'+m+'月の記録がありません');return}
+  const q=function(v){v=(v==null?'':String(v));return '"'+v.replace(/"/g,'""')+'"'};
+  const head=['日付','曜日','氏名','サービス提供状況','打刻（来所）','打刻（退所）','記録票 開始時間','記録票 終了時間','工賃対象時間(h)','修正','修正者','修正日時','状態','本人確認','備考','受給者証番号','食事提供','摂取量(%)','食事加算'];
+  const lines=[head.map(q).join(',')];
+  recs.forEach(function(r){
+    const u=users.find(x=>x.id===r.uid);
+    const absent=isAbsent(r.status);const isUse=r.status==='利用';
+    const hasRaw=(r.inRaw!=null||r.outRaw!=null);
+    let state='';
+    if(isUse){state=recErr(r)||((r.out==null&&!isToday(r.in))?'未打刻':'');}
+    const wage=(isUse&&r.out!=null)?wageHours(calcWageMinutes(r)):'';
+    lines.push([
+      fmtD(r.in),dowStr(r.in),u?u.name:'不明',r.status||'',
+      absent?'':(r.inRaw!=null?fmtT(r.inRaw):(hasRaw?'':(r.edited?'（手入力）':'（打刻データなし）'))),
+      absent?'':(r.outRaw!=null?fmtT(r.outRaw):(hasRaw?'':(r.edited?'（手入力）':'（打刻データなし）'))),
+      absent?'':fmtT(r.in),absent?'':(r.out!=null?fmtT(r.out):'未打刻'),
+      wage,
+      r.edited?'修正済':'',r.editedBy||'',r.editedAt?fmtD(r.editedAt)+' '+fmtT(r.editedAt):'',
+      state,r.selfConfirmed?'✓':'',r.note||'',
+      u&&u.idNo?String(u.idNo):'', // 請求用Excelへの転記で利用者を特定するため
+      absent?'':(r.meal?'○':''),(!absent&&r.meal&&r.intake!=null&&r.intake!=='')?r.intake:'',
+      (function(k){return k===true?'○':k===null?'未設定':''})(mealKasan(r)) // 請求に使うのはこの列（食事提供はお弁当の実績）
+    ].map(q).join(','));
+  });
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='stamp_'+y+'-'+p2(m)+'_'+(uid?'user'+uid:'all')+'.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);
+  const nn=[];recs.forEach(function(r){if(mealKasan(r)===null){const u=users.find(x=>x.id===r.uid);if(u&&nn.indexOf(u.name)<0)nn.push(u.name);}});
+  if(nn.length)notify('食事提供加算の「対象／対象外」が未設定の方がいます。\n'+nn.join('、')+'\n利用者の「編集」で設定してから、もう一度出力してください。');
+}
 function doBackup(){
-  const blob=new Blob([JSON.stringify({users:users,records:records,pin:pin,gasUrl:gasUrl,at:new Date().toISOString()},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({users:users,records:records,pin:pin,gasUrl:gasUrl,confirmUrl:confirmUrl,at:new Date().toISOString()},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download='backup_'+new Date().toLocaleDateString('sv')+'.json';a.click();
 }
@@ -1217,16 +1655,20 @@ function doRestore(e){
   r.onload=function(ev){
     try{
       const d=JSON.parse(ev.target.result);
-      if(!d.users||!d.records){alert('バックアップの形式が正しくありません');return}
-      if(!confirm('現在のデータを上書きして復元しますか？'))return;
-      users=d.users;records=d.records;if(d.pin)pin=d.pin;if(d.gasUrl)gasUrl=d.gasUrl;
-      save();renderUserList();populateSels();renderRecords();alert('復元が完了しました');
-    }catch(err){alert('ファイルの読み込みに失敗しました')}
+      if(!d.users||!d.records){notify('バックアップの形式が正しくありません');return}
+      askConfirm('現在のデータを上書きして復元しますか？',function(){
+        users=d.users;records=d.records;if(d.pin)pin=d.pin;if(d.gasUrl)gasUrl=d.gasUrl;if(d.confirmUrl)confirmUrl=d.confirmUrl;
+        save();renderUserList();populateSels();renderRecords();notify('復元が完了しました');
+      },'復元する');
+    }catch(err){notify('ファイルの読み込みに失敗しました')}
   };
   r.readAsText(f);e.target.value='';
 }
 
 renderGrid();
+try{localStorage.removeItem('av10_editor')}catch(e){} // 以前の版が記憶していた修正者名を消去
+['shUser','shMonth','fUser','fDate','fExpMonth'].forEach(function(id){const e=document.getElementById(id);if(e){e.addEventListener('change',saveView);e.addEventListener('input',saveView)}});
+restoreView();
 </script>
 </body>
 </html>
